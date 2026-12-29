@@ -12,8 +12,12 @@ class DaftarPoli extends Model
         'id_pasien',
         'id_jadwal',
         'keluhan',
-        'no_antrian'
+        'no_antrian',
+        'tanggal_periksa',
+        'dipanggil_at'
     ];
+
+    protected $casts = ['tanggal_periksa' => 'date', 'dipanggil_at' => 'datetime'];
 
     public function pasien()
     {

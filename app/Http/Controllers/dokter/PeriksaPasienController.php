@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dokter;
 
+use App\Exceptions\StokObatHabisException;
 use App\Http\Controllers\Controller;
 use App\Models\DaftarPoli;
 use App\Models\DetailPeriksa;
@@ -9,6 +10,7 @@ use App\Models\Obat;
 use App\Models\Periksa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PeriksaPasienController extends Controller
 {
@@ -35,31 +37,66 @@ class PeriksaPasienController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'id_daftar_poli' => 'required|exists:daftar_poli,id',
             'obat_json' => 'required',
             'catatan' => 'nullable|string',
-            'biaya_periksa' => 'required|integer',
+            'diagnosa' => 'nullable|string|max:255',
         ]);
 
-        $obatIds = json_decode($request->obat_json, true);
+        // Pasien harus milik dokter yang login dan belum pernah diperiksa
+        $daftar = DaftarPoli::whereHas('jadwalPeriksa', fn ($q) => $q->where('id_dokter', Auth::id()))
+            ->whereDoesntHave('periksas')
+            ->find($request->id_daftar_poli);
 
-        $periksa = Periksa::create([
-            'id_daftar_poli' => $request->id_daftar_poli,
-            'tgl_periksa' => now(),
-            'catatan' => $request->catatan,
-            'biaya_periksa' => $request->biaya_periksa + 150000,
-        ]);
+        if (! $daftar) {
+            return redirect()
+                ->route('periksa-pasien.index')
+                ->with('error', 'Pasien tidak ditemukan atau sudah diperiksa.');
+        }
 
-        if (is_array($obatIds)) {
-            foreach ($obatIds as $idObat) {
-                DetailPeriksa::create([
-                    'id_periksa' => $periksa->id,
-                    'id_obat' => $idObat,
+        $obatIds = collect(json_decode($request->obat_json, true))
+            ->filter(fn ($id) => is_numeric($id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        try {
+            DB::transaction(function () use ($request, $daftar, $obatIds) {
+                // Kunci baris obat supaya dua dokter tidak mengurangi stok yang sama bersamaan
+                $obats = Obat::whereIn('id', $obatIds)->lockForUpdate()->get();
+
+                foreach ($obats as $obat) {
+                    if ($obat->stok < 1) {
+                        throw new StokObatHabisException($obat->nama_obat);
+                    }
+                }
+
+                $periksa = Periksa::create([
+                    'id_daftar_poli' => $daftar->id,
+                    'tgl_periksa' => now(),
+                    'catatan' => $request->catatan,
+                    'diagnosa' => $request->diagnosa,
+                    // Biaya dihitung di server: jasa dokter + harga obat
+                    'biaya_periksa' => 150000 + $obats->sum('harga'),
                 ]);
-            }
+
+                foreach ($obats as $obat) {
+                    DetailPeriksa::create([
+                        'id_periksa' => $periksa->id,
+                        'id_obat' => $obat->id,
+                    ]);
+
+                    $obat->decrement('stok');
+                }
+            });
+        } catch (StokObatHabisException $e) {
+            return back()
+                ->withInput()
+                ->with('error', 'Stok obat "' . $e->getMessage() . '" sudah habis. Pilih obat lain.');
         }
 
         return redirect()
             ->route('periksa-pasien.index')
-            ->with('success', 'Data periksa berhasil disimpan.');
+            ->with('success', 'Data periksa berhasil disimpan dan stok obat diperbarui.');
     }
 }

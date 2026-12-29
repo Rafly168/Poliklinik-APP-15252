@@ -5,6 +5,19 @@
         <h2 class="text-2xl font-bold text-slate-800">
             Periksa Pasien
         </h2>
+
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('layar-antrean') }}" target="_blank"
+                class="btn btn-sm bg-slate-100 hover:bg-slate-200 text-slate-600 border-none rounded-lg px-4">
+                <i class="fas fa-tv"></i> Layar Antrean
+            </a>
+            <form action="{{ route('panggil.berikutnya') }}" method="POST">
+                @csrf
+                <button type="submit" class="btn btn-sm bg-[#2d4499] hover:bg-[#1e2d6b] text-white border-none rounded-lg px-4">
+                    <i class="fas fa-bullhorn"></i> Panggil Berikutnya
+                </button>
+            </form>
+        </div>
     </div>
 
     {{-- Alert Flash Message --}}
@@ -52,6 +65,7 @@
 
                             <td class="px-6 py-4 text-slate-500">
                                 {{ $dp->no_antrian }}
+                                <span class="block text-xs text-slate-400">{{ $dp->tanggal_periksa?->format('d-m-Y') }}</span>
                             </td>
 
                             <td class="px-6 py-4 text-right">
@@ -60,6 +74,15 @@
                                         <i class="fas fa-circle-check mr-1"></i>Sudah Diperiksa
                                     </span>
                                 @else
+                                    @if ($dp->tanggal_periksa?->isToday())
+                                    <form action="{{ route('panggil.ulang', $dp->id) }}" method="POST" class="inline-block">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm bg-slate-100 hover:bg-slate-200 text-slate-600 border-none rounded-lg px-4">
+                                            <i class="fas fa-bullhorn"></i>
+                                            {{ $dp->dipanggil_at ? 'Panggil Ulang' : 'Panggil' }}
+                                        </button>
+                                    </form>
+                                    @endif
                                     <a href="{{ route('periksa-pasien.create', $dp->id) }}"
                                         class="btn btn-sm bg-amber-500 hover:bg-amber-600 text-white border-none rounded-lg px-4">
                                         <i class="fas fa-stethoscope"></i>
@@ -98,4 +121,4 @@
         }, 2000);
     </script>
 
-</x-layouts.app>
+</x-layouts.app>

@@ -112,4 +112,9 @@
 
     </div>
 
-</x-layouts.app>
+    <div class="mt-4">
+        <a href="{{ route('rekam-medis.show', $periksa->daftarPoli->id_pasien) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg">
+            <i class="fas fa-file-medical"></i> Lihat Rekam Medis Lengkap
+        </a>
+    </div>
+</x-layouts.app>

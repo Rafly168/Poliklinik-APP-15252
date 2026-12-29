@@ -30,8 +30,10 @@
                         @foreach ($obats as $obat)
                             <option value="{{ $obat->id }}"
                                 data-nama="{{ $obat->nama_obat }}"
-                                data-harga="{{ $obat->harga }}">
+                                data-harga="{{ $obat->harga }}"
+                                @disabled($obat->stok < 1)>
                                 {{ $obat->nama_obat }} - Rp{{ number_format($obat->harga) }}
+                                ({{ $obat->stok < 1 ? 'stok habis' : 'stok: ' . $obat->stok }})
                             </option>
                         @endforeach
                     </select>
@@ -57,6 +59,15 @@
                     <div class="input input-bordered w-full rounded-lg flex items-center bg-slate-50 text-slate-700 font-bold" id="total-harga">
                         Rp 0
                     </div>
+                </div>
+
+                {{-- Diagnosa --}}
+                <div class="form-control mb-5">
+                    <label class="label pb-1">
+                        <span class="text-sm font-semibold text-gray-700">Diagnosa <span class="text-slate-400 font-normal">(Opsional)</span></span>
+                    </label>
+                    <input type="text" name="diagnosa" value="{{ old('diagnosa') }}" maxlength="255"
+                        class="input input-bordered w-full border-2 px-4 rounded-lg" placeholder="Contoh: ISPA">
                 </div>
 
                 {{-- Catatan --}}
@@ -139,4 +150,4 @@
         }
     </script>
 
-</x-layouts.app>
+</x-layouts.app>

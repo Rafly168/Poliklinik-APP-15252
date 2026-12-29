@@ -30,20 +30,25 @@ class PoliController extends Controller
             'id_poli' => 'required|exists:poli,id',
             'id_jadwal' => 'required|exists:jadwal_periksa,id',
             'keluhan' => 'nullable|string',
-            'id_pasien' => 'required|exists:users,id',
         ]);
 
-        $jumlahSudahDaftar = DaftarPoli::where('id_jadwal', $request->id_jadwal)->count();
+        $tanggal = JadwalPeriksa::findOrFail($request->id_jadwal)->tanggalBerikutnya();
+
+        // Nomor antrean dihitung ulang untuk setiap jadwal dan tanggal
+        $nomorTerakhir = (int) DaftarPoli::where('id_jadwal', $request->id_jadwal)
+            ->whereDate('tanggal_periksa', $tanggal)
+            ->max('no_antrian');
 
         DaftarPoli::create([
-            'id_pasien' => $request->id_pasien,
+            'id_pasien' => Auth::id(),
             'id_jadwal' => $request->id_jadwal,
             'keluhan' => $request->keluhan,
-            'no_antrian' => $jumlahSudahDaftar + 1,
+            'no_antrian' => $nomorTerakhir + 1,
+            'tanggal_periksa' => $tanggal,
         ]);
 
         return redirect()
-            ->back()
+            ->route('antrean.index')
             ->with('message', 'Berhasil Mendaftar ke Poli')
             ->with('type', 'success');
     }

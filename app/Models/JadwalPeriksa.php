@@ -15,6 +15,18 @@ class JadwalPeriksa extends Model
         'jam_selesai',
     ];
 
+    public function tanggalBerikutnya($dari = null)
+    {
+        $hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        $tanggal = \Illuminate\Support\Carbon::parse($dari ?? now())->startOfDay();
+
+        while ($hari[$tanggal->dayOfWeek] !== $this->hari) {
+            $tanggal->addDay();
+        }
+
+        return $tanggal;
+    }
+
     public function dokter()
     {
         return $this->belongsTo(User::class, 'id_dokter');

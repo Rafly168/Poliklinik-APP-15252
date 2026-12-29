@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('detail_periksa')) {
+            return;
+        }
+
         Schema::create('detail_periksa', function (Blueprint $table) {
             $table->id();
 

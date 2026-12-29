@@ -9,6 +9,13 @@ use App\Http\Controllers\Admin\PasienController;
 use App\Http\Controllers\Admin\DokterController;
 use App\Http\Controllers\Admin\AdminPoliController; 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\ExportController;
+use App\Http\Controllers\Pasien\RiwayatController;
+use App\Http\Controllers\Pasien\AntreanController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\LayarAntreanController;
+use App\Http\Controllers\Dokter\PanggilAntreanController;
+use App\Http\Controllers\RekamMedisController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -123,4 +130,42 @@ Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->group(function () 
 
     Route::get('/riwayat-pasien', [RiwayatPasienController::class, 'index'])->name('riwayat-pasien.index');
     Route::get('/riwayat-pasien/{id}', [RiwayatPasienController::class, 'show'])->name('riwayat-pasien.show');
+});
+
+
+// ===== Fitur Capstone =====
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'password'])->name('profile.password');
+});
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
+    Route::get('/export/{jenis}/{format}', ExportController::class)
+        ->whereIn('jenis', ['dokter', 'pasien', 'obat'])
+        ->whereIn('format', ['excel', 'pdf'])
+        ->name('export');
+});
+
+Route::middleware(['auth', 'role:pasien'])->prefix('pasien')->group(function () {
+    Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
+    Route::get('/riwayat/{id}', [RiwayatController::class, 'show'])->name('riwayat.show');
+    Route::get('/antrean', [AntreanController::class, 'index'])->name('antrean.index');
+    Route::get('/antrean/data', [AntreanController::class, 'data'])->name('antrean.data');
+    Route::get('/rekam-medis', [RekamMedisController::class, 'saya'])->name('rekam-medis.saya');
+    Route::get('/rekam-medis/pdf', [RekamMedisController::class, 'sayaPdf'])->name('rekam-medis.saya.pdf');
+});
+
+Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->group(function () {
+    Route::get('/rekam-medis/{id}', [RekamMedisController::class, 'show'])->name('rekam-medis.show');
+    Route::get('/rekam-medis/{id}/pdf', [RekamMedisController::class, 'showPdf'])->name('rekam-medis.show.pdf');
+});
+
+// ===== Layar antrean TV (publik, tanpa login) =====
+Route::get('/layar-antrean', [LayarAntreanController::class, 'index'])->name('layar-antrean');
+Route::get('/layar-antrean/data', [LayarAntreanController::class, 'data'])->name('layar-antrean.data');
+
+Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->group(function () {
+    Route::post('/panggil-berikutnya', [PanggilAntreanController::class, 'berikutnya'])->name('panggil.berikutnya');
+    Route::post('/panggil/{id}', [PanggilAntreanController::class, 'panggil'])->name('panggil.ulang');
 });

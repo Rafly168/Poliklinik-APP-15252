@@ -12,6 +12,7 @@ class Periksa extends Model
         'id_daftar_poli',
         'tgl_periksa',
         'catatan',
+        'diagnosa',
         'biaya_periksa'
     ];
 
